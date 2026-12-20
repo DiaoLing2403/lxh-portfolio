@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>福州市中心四区城市体检 · 决策大屏</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="hd">
+    <div class="hd-left">
+      <span class="logo"></span>
+      <div>
+        <h1>福州市中心四区城市体检与 15 分钟生活圈</h1>
+        <p class="sub">数据基期 2024 · 500 m 网格 · 四区 13 项指标 · 全链路 WGS84 / EPSG:4549</p>
+      </div>
+    </div>
+    <div class="hd-right">
+      <span class="filter-pill" id="active-filter" hidden>
+        <span id="filter-text">—</span>
+        <button id="btn-reset" class="pill-reset" aria-label="重置筛选">重置</button>
+      </span>
+      <span class="badge" id="badge-count">—</span>
+      <button class="ghost" id="btn-method" aria-haspopup="dialog" aria-controls="modal">方法与口径</button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis">
+    <article class="kpi">
+      <p class="k-label">常住人口</p>
+      <p class="k-value"><span data-kpi="pop_wan">—</span><em>万人</em></p>
+      <p class="k-sub"><span data-sub="pop_sub">—</span></p>
+    </article>
+    <article class="kpi">
+      <p class="k-label">活跃建成区</p>
+      <p class="k-value"><span data-kpi="grids_active" data-fmt="int">—</span><em>格</em></p>
+      <p class="k-sub"><span data-sub="active_sub">—</span></p>
+    </article>
+    <article class="kpi accent-amber">
+      <p class="k-label">15 min 双缺人口</p>
+      <p class="k-value"><span data-kpi="dual_pop_wan">—</span><em>万人</em></p>
+      <p class="k-sub"><span data-sub="dual_sub">—</span></p>
+    </article>
+    <article class="kpi accent-green">
+      <p class="k-label">优先补短板靶区 · C2</p>
+      <p class="k-value"><span data-kpi="c2_pop_wan">—</span><em>万人</em></p>
+      <p class="k-sub"><span data-sub="c2_sub">—</span></p>
+    </article>
+    <article class="kpi">
+      <p class="k-label">TOD 800 m 效能</p>
+      <p class="k-value"><span data-kpi="tod800_poi_pct">—</span><em>% POI</em></p>
+      <p class="k-sub"><span data-sub="tod_sub">—</span></p>
+    </article>
+  </section>
+
+  <section class="bar">
+    <div class="group" id="grp-district">
+      <span class="g-title">行政区</span>
+      <button class="chip on" data-district="全部" aria-pressed="true">全部</button>
+      <button class="chip" data-district="鼓楼区" aria-pressed="false">鼓楼</button>
+      <button class="chip" data-district="台江区" aria-pressed="false">台江</button>
+      <button class="chip" data-district="仓山区" aria-pressed="false">仓山</button>
+      <button class="chip" data-district="晋安区" aria-pressed="false">晋安</button>
+    </div>
+    <div class="group" id="grp-caliber">
+      <span class="g-title">覆盖口径</span>
+      <button class="chip" data-caliber="A" aria-pressed="false">A 行政面积</button>
+      <button class="chip" data-caliber="B" aria-pressed="false">B 活跃网格</button>
+      <button class="chip on" data-caliber="C" aria-pressed="true">C 人口加权</button>
+    </div>
+    <div class="group" id="grp-theme">
+      <span class="g-title">专题</span>
+      <button class="chip on" data-theme="cluster" aria-pressed="true">C1–C4 分型</button>
+      <button class="chip" data-theme="dual" aria-pressed="false">双缺热区</button>
+    </div>
+    <div class="group">
+      <label class="switch"><input type="checkbox" id="chk-metro" checked><span></span>地铁站</label>
+      <select id="sel-basemap" aria-label="底图">
+        <option value="osm">OSM 标准</option>
+        <option value="esri_street">Esri 浅色街道</option>
+        <option value="esri_img">Esri 影像</option>
+        <option value="blank">纯白矢量</option>
+      </select>
+    </div>
+  </section>
+
+  <main class="main">
+    <section class="panel map-panel">
+      <div class="panel-hd">
+        <h2>空间格局 <span class="hint" id="map-hint">活跃网格 · 地铁站</span></h2>
+      </div>
+      <div id="map"></div>
+      <div class="legend" id="legend"></div>
+      <div class="map-note">底图 WGS84 瓦片（无 GCJ-02 偏移）｜网格 500 m｜点击区县或网格查看</div>
+
+      <aside class="inspector" id="inspector" hidden role="region" aria-label="网格详情">
+        <div class="ins-hd">
+          <span id="ins-gid">—</span>
+          <button class="ins-close" id="ins-close" aria-label="关闭详情">×</button>
+        </div>
+        <div class="ins-tags" id="ins-tags"></div>
+        <div class="ins-grid">
+          <div><b id="ins-pop">—</b><span>常住人口</span></div>
+          <div><b id="ins-popd">—</b><span>人/km²</span></div>
+          <div><b id="ins-dmetro">—</b><span>距地铁 m</span></div>
+        </div>
+        <div class="ins-fac" id="ins-fac"></div>
+        <div class="ins-foot" id="ins-ent">—</div>
+      </aside>
+    </section>
+
+    <section class="right">
+      <article class="panel chart-card">
+        <div class="panel-hd">
+          <h2>四类设施 · 三口径覆盖率</h2><span class="hint" id="cov-hint">四区合计</span>
+        </div>
+        <p class="cov-note" id="cov-note">—</p>
+        <div class="chart" id="chart-coverage"></div>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="panel-hd"><h2>双缺人口排行</h2><span class="hint">500 m 无公园且无基层医疗</span></div>
+        <div class="chart" id="chart-dual"></div>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="panel-hd">
+          <h2 id="tab-title">C1–C4 分型人口结构</h2>
+          <div class="tabs">
+            <button class="tab on" data-tab="cluster" aria-pressed="true">分型</button>
+            <button class="tab" data-tab="shap" aria-pressed="false">SHAP</button>
+          </div>
+        </div>
+        <div class="chart" id="chart-mix"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="ft">
+    <span>数据：福州 2025 统计年鉴（2024）· 高德 POI（已清洗入库）· OSM 路网 · JRC GHSL E2025 R6_C30</span>
+    <span id="ft-stamp">—</span>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-hd">
+      <h3 id="modal-title">方法与口径说明</h3>
+      <div class="modal-tabs" role="tablist" aria-label="方法与口径页签">
+        <button class="mtab on" data-pane="source" role="tab" aria-selected="true">数据源与口径</button>
+        <button class="mtab" data-pane="model" role="tab" aria-selected="false">聚类与模型</button>
+        <button class="mtab" data-pane="limits" role="tab" aria-selected="false">已知局限</button>
+      </div>
+      <button class="ghost" id="btn-close">关闭</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/echarts.min.js"></script>
+<script src="js/data_loader.js"></script>
+<script src="js/map_panel.js"></script>
+<script src="js/charts_panel.js"></script>
+</body>
+</html>
